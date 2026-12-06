@@ -79,6 +79,8 @@ def _draw_pulse_emblem(draw: ImageDraw.ImageDraw, cx: int, cy: int, radius: int)
 def ensure_brand_assets(force: bool = False):
     avatar_path = ASSETS_DIR / "avatar_face.jpg"
     logo_path = ASSETS_DIR / "channel_logo.png"
+    logo_circ_path = ASSETS_DIR / "channel_logo_circular.png"
+    banner_path = ASSETS_DIR / "channel_banner.jpg"
     outro_path = ASSETS_DIR / "outro_macropulse.jpg"
     bg_path = ASSETS_DIR / "default_bg.jpg"
 
@@ -94,8 +96,8 @@ def ensure_brand_assets(force: bool = False):
         d.text((256 - (bb[2] - bb[0]) // 2, 428), txt, font=fnt, fill=(255, 215, 0))
         im.save(avatar_path, quality=95)
 
-    # 2. Channel Logo (800x800)
-    if force or not logo_path.exists():
+    # 2. Channel Logo (800x800) + Circular PNG
+    if force or not logo_path.exists() or not logo_circ_path.exists():
         im = Image.new("RGB", (800, 800), (8, 14, 24))
         d = ImageDraw.Draw(im)
         _draw_grid(d, 800, 800, 64)
@@ -106,18 +108,55 @@ def ensure_brand_assets(force: bool = False):
         d.text((400 - (bb[2] - bb[0]) // 2, 625), t, font=fnt_title, fill=(255, 255, 255))
         im.save(logo_path)
 
-    # 3. Default Dark Financial Grid BG (1080x1920)
+        mask = Image.new("L", (800, 800), 0)
+        ImageDraw.Draw(mask).ellipse((16, 16, 784, 784), fill=255)
+        circ = Image.new("RGBA", (800, 800), (0, 0, 0, 0))
+        circ.paste(im, (0, 0), mask)
+        circ.save(logo_circ_path)
+
+    # 3. YouTube Channel Art / Banner (2560x1440, safe zone centered at 1546x423)
+    if force or not banner_path.exists():
+        im = Image.new("RGB", (2560, 1440), (8, 13, 24))
+        d = ImageDraw.Draw(im)
+        _draw_grid(d, 2560, 1440, 80)
+
+        # Subtle glowing trendlines across full canvas
+        pts_bg1 = [(0, 1120), (420, 980), (780, 1040), (1280, 760), (1780, 820), (2200, 520), (2560, 390)]
+        pts_bg2 = [(0, 1240), (500, 1140), (960, 1180), (1440, 920), (1950, 960), (2560, 640)]
+        d.line(pts_bg1, fill=(14, 58, 52), width=6)
+        d.line(pts_bg2, fill=(38, 48, 72), width=4)
+
+        # Safe zone center (x: 507..2053, y: 508..931)
+        _draw_pulse_emblem(d, 740, 720, 145)
+
+        fnt_brand = ImageFont.truetype(FONT_BOLD, 128) if FONT_BOLD else ImageFont.load_default()
+        fnt_tag = ImageFont.truetype(FONT_SANS, 40) if FONT_SANS else ImageFont.load_default()
+        fnt_pill = ImageFont.truetype(FONT_SANS, 30) if FONT_SANS else ImageFont.load_default()
+
+        d.text((940, 585), "MACROPULSE", font=fnt_brand, fill=(255, 255, 255))
+        d.text((945, 735), "INDIA  •  GLOBAL MARKETS  •  GEOPOLITICS  •  CRYPTO", font=fnt_tag, fill=(0, 240, 150))
+
+        # Subtle disclaimer pill inside safe zone
+        disc = "INFORMATIONAL & EDUCATIONAL ONLY  •  NOT FINANCIAL ADVICE"
+        bb_d = d.textbbox((0, 0), disc, font=fnt_pill)
+        px1, py1 = 945, 815
+        px2, py2 = px1 + (bb_d[2] - bb_d[0]) + 36, py1 + (bb_d[3] - bb_d[1]) + 22
+        d.rounded_rectangle([(px1, py1), (px2, py2)], radius=12, fill=(14, 22, 36), outline=(255, 215, 0), width=2)
+        d.text((px1 + 18, py1 + 9), disc, font=fnt_pill, fill=(255, 230, 0))
+
+        im.save(banner_path, quality=95)
+
+    # 4. Default Dark Financial Grid BG (1080x1920)
     if force or not bg_path.exists():
         im = Image.new("RGB", (1080, 1920), (10, 15, 26))
         d = ImageDraw.Draw(im)
         _draw_grid(d, 1080, 1920, 72)
-        # Subtle diagonal glow lines
         for i in range(6):
             y0 = 400 + i * 180
             d.line([(0, y0), (1080, y0 - 220)], fill=(18, 45, 55), width=3)
         im.save(bg_path, quality=92)
 
-    # 4. Outro Card (1080x1920)
+    # 5. Outro Card (1080x1920)
     if force or not outro_path.exists():
         im = Image.new("RGB", (1080, 1920), (10, 15, 26))
         d = ImageDraw.Draw(im)
