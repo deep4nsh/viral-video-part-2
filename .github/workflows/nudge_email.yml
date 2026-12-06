@@ -12,6 +12,9 @@ jobs:
   send-nudge-email:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Send MacroPulse Upload Reminder Email
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -21,32 +24,26 @@ jobs:
         run: |
           python3 - <<'EOF'
           import os, smtplib
+          from pathlib import Path
+          from email.mime.multipart import MIMEMultipart
           from email.mime.text import MIMEText
+          from email.mime.image import MIMEImage
           from datetime import datetime, timezone, timedelta
 
           themes = {
-              0: "Monday: Week-Ahead Macro & Policy Triggers (RBI, Fed, CPI, Nifty / S&P 500)",
-              1: "Tuesday: Big Companies & Corporate Moves (Nvidia, Apple, Tesla, Reliance, Tata)",
-              2: "Wednesday: Commodities & Geopolitics (Gold, Silver, Crude Oil, Tariffs)",
-              3: "Thursday: Global Indexes, Bond Yields & Currency Shifts",
-              4: "Friday: Weekly Market Recap & Geopolitical Spillover",
-              5: "Saturday: Crypto & 24/7 Digital Assets (BTC, ETH, Macro)",
-              6: "Sunday: Educational Chart & Trading Mechanics (100% Informational)",
+              0: ("INDIA & GLOBAL MACRO", "Week-Ahead Macro & Policy Triggers (RBI, Fed, CPI, Nifty / S&P 500)"),
+              1: ("BIG COMPANIES", "Corporate & Big Tech Movers (Nvidia, Apple, Tesla, Reliance, Tata)"),
+              2: ("COMMODITIES & GEOPOLITICS", "Gold, Silver, Crude Oil, OPEC, Tariffs & Supply Chains"),
+              3: ("GLOBAL INDEXES & RATES", "Global Indexes, Bond Yields & Currency Shifts"),
+              4: ("WEEKLY MARKET RECAP", "Weekly Market Recap & Geopolitical Spillover"),
+              5: ("CRYPTO & DIGITAL ASSETS", "Crypto & 24/7 Digital Assets (BTC, ETH, Macro)"),
+              6: ("CHART & TRADING MECHANICS", "Educational Chart & Trading Mechanics (100% Informational)"),
           }
 
           ist = datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
-          theme = themes[ist.weekday()]
+          badge, theme = themes[ist.weekday()]
           repo = os.environ["REPO"]
           workflow_url = f"https://github.com/{repo}/actions/workflows/daily_short.yml"
-
-          body = (
-              f"Hi,\n\n"
-              f"It is time for today's MacroPulse YouTube Short ({ist.strftime('%A, %d %b %Y %H:%M IST')}).\n\n"
-              f"Today's Scheduled Theme:\n{theme}\n\n"
-              f"Click below and press 'Run workflow' to generate & upload today's Short:\n"
-              f"{workflow_url}\n\n"
-              f"— MacroPulse Automation"
-          )
 
           smtp_user = os.environ.get("SMTP_USER", "").strip()
           smtp_pass = os.environ.get("SMTP_PASS", "").replace(" ", "").strip()
@@ -55,10 +52,94 @@ jobs:
           if not smtp_user or not smtp_pass or not notify_email:
               raise RuntimeError("Missing SMTP_USER, SMTP_PASS, or NOTIFY_EMAIL secret.")
 
-          msg = MIMEText(body)
-          msg["Subject"] = f"[MacroPulse] Ready to Run Today's Short ({ist.strftime('%a %d %b')})"
-          msg["From"] = smtp_user
-          msg["To"] = notify_email
+          plain_body = (
+              f"MacroPulse Daily Briefing Reminder ({ist.strftime('%A, %d %b %Y %H:%M IST')})\n\n"
+              f"Today's Theme [{badge}]:\n{theme}\n\n"
+              f"Run today's Short workflow here:\n{workflow_url}\n"
+          )
+
+          logo_path = Path("assets/channel_logo_circular.png")
+          logo_img_tag = (
+              '<img src="cid:macropulse_logo" alt="MacroPulse" width="64" height="64" '
+              'style="display:block;border-radius:50%;border:2px solid #00E676;" />'
+              if logo_path.exists()
+              else ""
+          )
+
+          html_body = f"""\
+          <!DOCTYPE html>
+          <html>
+          <body style="margin:0;padding:24px;background-color:#070B14;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#F2F4F7;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#0F172A;border:1px solid #1E293B;border-radius:16px;overflow:hidden;">
+              <tr>
+                <td style="padding:28px 28px 20px 28px;background:linear-gradient(135deg,#0B1220 0%,#111C33 100%);border-bottom:1px solid #1E293B;">
+                  <table role="presentation" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td style="vertical-align:middle;padding-right:16px;">{logo_img_tag}</td>
+                      <td style="vertical-align:middle;">
+                        <div style="font-size:24px;font-weight:800;letter-spacing:1.2px;color:#FFFFFF;">MACROPULSE</div>
+                        <div style="font-size:12px;font-weight:700;letter-spacing:1.5px;color:#00E676;margin-top:4px;">INDIA &bull; GLOBAL FINANCE &bull; GEOPOLITICS</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:26px 28px;">
+                  <div style="font-size:13px;color:#94A3B8;margin-bottom:14px;">
+                    Scheduled Upload Window &bull; <strong style="color:#E2E8F0;">{ist.strftime('%A, %d %b %Y &bull; %I:%M %p IST')}</strong>
+                  </div>
+
+                  <div style="background-color:#0A0F1D;border:1px solid #1E3A5F;border-left:4px solid #00E676;border-radius:10px;padding:16px 18px;margin-bottom:24px;">
+                    <div style="display:inline-block;font-size:11px;font-weight:700;letter-spacing:1px;color:#FFE600;margin-bottom:6px;">
+                      TODAY'S THEME &bull; {badge}
+                    </div>
+                    <div style="font-size:16px;line-height:1.45;font-weight:600;color:#FFFFFF;">
+                      {theme}
+                    </div>
+                  </div>
+
+                  <table role="presentation" cellspacing="0" cellpadding="0" width="100%">
+                    <tr>
+                      <td align="center">
+                        <a href="{workflow_url}" target="_blank"
+                           style="display:inline-block;background-color:#00E676;color:#070B14;font-size:15px;font-weight:800;text-decoration:none;padding:14px 28px;border-radius:10px;letter-spacing:0.4px;">
+                          Run MacroPulse Short Workflow &rarr;
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <p style="margin:20px 0 0 0;font-size:12px;line-height:1.5;color:#64748B;text-align:center;">
+                    Click the button above, then select <strong>Run workflow</strong> (leave category on <code>auto</code> for today's scheduled theme).
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:14px 28px;background-color:#090E1A;border-top:1px solid #1E293B;font-size:11px;color:#64748B;text-align:center;">
+                  Informational &amp; Educational Only &bull; Automated via GitHub Actions
+                </td>
+              </tr>
+            </table>
+          </body>
+          </html>
+          """
+
+          root = MIMEMultipart("related")
+          root["Subject"] = f"📊 [MacroPulse] Time to Publish Today's Short ({ist.strftime('%a %d %b')})"
+          root["From"] = f"MacroPulse Bot <{smtp_user}>"
+          root["To"] = notify_email
+
+          alt = MIMEMultipart("alternative")
+          alt.attach(MIMEText(plain_body, "plain", "utf-8"))
+          alt.attach(MIMEText(html_body, "html", "utf-8"))
+          root.attach(alt)
+
+          if logo_path.exists():
+              img = MIMEImage(logo_path.read_bytes())
+              img.add_header("Content-ID", "<macropulse_logo>")
+              img.add_header("Content-Disposition", "inline", filename="channel_logo_circular.png")
+              root.attach(img)
 
           try:
               with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
@@ -66,11 +147,11 @@ jobs:
                   server.starttls()
                   server.ehlo()
                   server.login(smtp_user, smtp_pass)
-                  server.send_message(msg)
+                  server.send_message(root)
           except Exception as e:
               print("STARTTLS 587 failed, trying SSL 465:", e)
               with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
                   server.login(smtp_user, smtp_pass)
-                  server.send_message(msg)
-          print("Nudge email sent to", notify_email)
+                  server.send_message(root)
+          print("Styled HTML nudge email sent to", notify_email)
           EOF
