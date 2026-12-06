@@ -31,7 +31,7 @@ def _render_candlestick_chart(
     down_color = "#FF4D4F"
     accent_gold = "#FFE600"
 
-    fig = plt.figure(figsize=(10.8, 19.2), dpi=100, facecolor=bg_color)
+    fig = plt.figure(figsize=(10.8, 19.2), dpi=200, facecolor=bg_color)
     if show_rsi:
         gs = fig.add_gridspec(3, 1, height_ratios=[3.2, 1.0, 1.2], hspace=0.14, left=0.08, right=0.94, top=0.80, bottom=0.16)
         ax_price = fig.add_subplot(gs[0])
@@ -119,7 +119,7 @@ def _render_candlestick_chart(
     fig.text(0.08, 0.862, f"{latest:,.2f}   {sign}{pct:.2f}%", color=badge_color, fontsize=42, fontweight="bold")
     fig.text(0.08, 0.830, subtitle, color="#98A2B3", fontsize=22, fontweight="bold")
 
-    fig.savefig(str(out_path), facecolor=bg_color, dpi=100)
+    fig.savefig(str(out_path), facecolor=bg_color, dpi=200)
     plt.close(fig)
 
 

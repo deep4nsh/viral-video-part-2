@@ -101,7 +101,13 @@ def delete_video_assets(video_path: Path):
     stem = video_path.stem
     if video_path.exists():
         video_path.unlink()
-    for mf in [video_path.with_name(f"{stem}_metadata.json"), video_path.with_suffix(".json")]:
+    thumb_prefix = stem.replace("_shorts_multiscene", "")
+    for mf in [
+        video_path.with_name(f"{stem}_metadata.json"),
+        video_path.with_name(f"{thumb_prefix}_metadata.json"),
+        video_path.with_name(f"{thumb_prefix}_thumbnail.jpg"),
+        video_path.with_suffix(".json"),
+    ]:
         if mf.exists():
             mf.unlink()
 
@@ -166,6 +172,16 @@ def upload_video(youtube, video_path: Path, metadata: dict):
     video_id = response.get("id")
     video_url = f"https://youtube.com/shorts/{video_id}"
     print(f"\nSUCCESS! Uploaded to YouTube: {video_url}")
+
+    thumb_path = metadata.get("thumbnail_file")
+    if thumb_path and Path(thumb_path).exists():
+        try:
+            thumb_media = MediaFileUpload(str(thumb_path), mimetype="image/jpeg")
+            youtube.thumbnails().set(videoId=video_id, media_body=thumb_media).execute()
+            print(f"Custom thumbnail set: {Path(thumb_path).name}")
+        except Exception as e:
+            print(f"Notice: could not set custom thumbnail via API ({e})")
+
     return video_id, video_url
 
 

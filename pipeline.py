@@ -70,7 +70,7 @@ VIDEO_PRESET = {
         "comfortable_mystery_2.mp3",
     ],
     "bg_volume": 0.12,
-    "progress_bar_height": 7,
+    "progress_bar_height": 14,
 }
 
 TOPIC = {}
@@ -217,10 +217,11 @@ def create_vignette_overlay(width, height):
     draw = ImageDraw.Draw(vignette)
     cx, cy = width // 2, height // 2
     max_dist = math.sqrt(cx**2 + cy**2)
-    for r in range(int(max_dist), int(width * 0.42), -25):
+    step = max(25, width // 40)
+    for r in range(int(max_dist), int(width * 0.42), -step):
         alpha = int(130 * ((r - width * 0.42) / (max_dist - width * 0.42)) ** 1.8)
         alpha = min(150, max(0, alpha))
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(0, 0, 0, alpha), width=26)
+        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(0, 0, 0, alpha), width=step + 2)
     return vignette
 
 
@@ -228,43 +229,49 @@ def create_static_hud_overlay(width, height, badge_text: str, font_badge, font_d
     """Pre-renders the permanent corner legal disclaimer + top-left market badge."""
     hud = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(hud)
+    s = width / 1080.0
 
     # Top-right permanent legal disclaimer pill (safe zone below progress bar)
     line1 = compliance_guard.CORNER_DISCLAIMER_LINE1
     line2 = compliance_guard.CORNER_DISCLAIMER_LINE2
     bb1 = d.textbbox((0, 0), line1, font=font_disc)
     bb2 = d.textbbox((0, 0), line2, font=font_disc)
-    box_w = max(bb1[2] - bb1[0], bb2[2] - bb2[0]) + 28
-    box_h = (bb1[3] - bb1[1]) + (bb2[3] - bb2[1]) + 22
-    rx2 = width - 24
+    pad_x = int(14 * s)
+    pad_y = int(11 * s)
+    gap_y = int(6 * s)
+    box_w = max(bb1[2] - bb1[0], bb2[2] - bb2[0]) + pad_x * 2
+    box_h = (bb1[3] - bb1[1]) + (bb2[3] - bb2[1]) + pad_y * 2 + gap_y
+    rx2 = width - int(24 * s)
     rx1 = rx2 - box_w
-    ry1 = 28
+    ry1 = int(28 * s)
     ry2 = ry1 + box_h
 
     d.rounded_rectangle(
         [(rx1, ry1), (rx2, ry2)],
-        radius=12,
+        radius=int(12 * s),
         fill=(10, 15, 26, 215),
         outline=(255, 215, 0, 180),
-        width=2,
+        width=max(2, int(2 * s)),
     )
-    d.text((rx1 + 14, ry1 + 7), line1, font=font_disc, fill=(255, 230, 0, 245))
-    d.text((rx1 + 14, ry1 + 7 + (bb1[3] - bb1[1]) + 6), line2, font=font_disc, fill=(210, 220, 235, 230))
+    d.text((rx1 + pad_x, ry1 + int(7 * s)), line1, font=font_disc, fill=(255, 230, 0, 245))
+    d.text((rx1 + pad_x, ry1 + int(7 * s) + (bb1[3] - bb1[1]) + gap_y), line2, font=font_disc, fill=(210, 220, 235, 230))
 
     # Top-left market / category badge
     if badge_text:
         b_txt = badge_text[:28].upper()
         bbb = d.textbbox((0, 0), b_txt, font=font_badge)
-        bw = (bbb[2] - bbb[0]) + 32
-        bh = (bbb[3] - bbb[1]) + 20
+        bw = (bbb[2] - bbb[0]) + int(32 * s)
+        bh = (bbb[3] - bbb[1]) + int(20 * s)
+        bx1 = int(24 * s)
+        by1 = int(28 * s)
         d.rounded_rectangle(
-            [(24, 28), (24 + bw, 28 + bh)],
-            radius=12,
+            [(bx1, by1), (bx1 + bw, by1 + bh)],
+            radius=int(12 * s),
             fill=(10, 15, 26, 220),
             outline=(0, 230, 140, 220),
-            width=2,
+            width=max(2, int(2 * s)),
         )
-        d.text((40, 36), b_txt, font=font_badge, fill=(0, 240, 150, 255))
+        d.text((bx1 + int(16 * s), by1 + int(8 * s)), b_txt, font=font_badge, fill=(0, 240, 150, 255))
 
     return hud
 
@@ -347,7 +354,7 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
         raise RuntimeError(f"Compliance guard blocked rendering: {violations}")
 
     brand_assets.ensure_brand_assets()
-    width, height = 1080, 1920
+    width, height = 2160, 3840  # Native 4K vertical (9:16)
     fps = 30
     total_frames = int(duration * fps)
 
@@ -375,10 +382,10 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
     schedule = build_scene_schedule(TOPIC["script"], duration, available_keys=loaded_scenes.keys())
     kinetic_chunks = build_kinetic_word_schedule(timed_subs, TOPIC.get("keywords", set()))
 
-    font_main = ImageFont.truetype(FONT_PATH, 72)
-    font_active = ImageFont.truetype(FONT_PATH, 82)
-    font_badge = ImageFont.truetype(FONT_BADGE, 26)
-    font_disc = ImageFont.truetype(FONT_BADGE, 20)
+    font_main = ImageFont.truetype(FONT_PATH, 144)
+    font_active = ImageFont.truetype(FONT_PATH, 164)
+    font_badge = ImageFont.truetype(FONT_BADGE, 52)
+    font_disc = ImageFont.truetype(FONT_BADGE, 40)
 
     vignette_overlay = create_vignette_overlay(width, height)
     hud_overlay = create_static_hud_overlay(width, height, TOPIC.get("badge", "MACROPULSE"), font_badge, font_disc)
@@ -430,7 +437,7 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
         "-i", str(mixed_audio),
         "-c:v", "libx264",
         "-preset", "faster",
-        "-crf", "20",
+        "-crf", "18",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
@@ -478,33 +485,33 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
 
         frame.paste(vignette_overlay, (0, 0), vignette_overlay)
 
-        # Animated MacroPulse PiP bubble on non-outro scenes
+        # Animated MacroPulse PiP bubble on non-outro scenes (4K scaled)
         is_outro = active_scene["scene_key"] in ("outro", "outro_macropulse")
         if not is_outro:
-            cur_size = int(196 + 10 * math.sin(t * 16.0))
+            cur_size = int(392 + 20 * math.sin(t * 16.0))
             avatar_bubble = create_circular_avatar(avatar_face_img, cur_size, t * 7.0)
-            av_x = 48
-            av_y = height - 700 + int(5 * math.sin(t * 3.5))
+            av_x = 96
+            av_y = height - 1400 + int(10 * math.sin(t * 3.5))
             frame.paste(avatar_bubble, (av_x, av_y), avatar_bubble)
 
-            badge_w, badge_h = 216, 42
-            bx = av_x + (cur_size - badge_w) // 2 + 8
-            by = av_y + cur_size + 6
+            badge_w, badge_h = 432, 84
+            bx = av_x + (cur_size - badge_w) // 2 + 16
+            by = av_y + cur_size + 12
             badge_ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             ImageDraw.Draw(badge_ov).rounded_rectangle(
                 [(bx, by), (bx + badge_w, by + badge_h)],
-                radius=14,
+                radius=28,
                 fill=(10, 15, 26, 225),
                 outline=(0, 230, 140, 230),
-                width=2,
+                width=4,
             )
             frame.paste(badge_ov, (0, 0), badge_ov)
             d_badge = ImageDraw.Draw(frame)
             bb_mp = d_badge.textbbox((0, 0), "MACROPULSE", font=font_badge)
             tx_mp = bx + (badge_w - (bb_mp[2] - bb_mp[0])) // 2
-            d_badge.text((tx_mp, by + 7), "MACROPULSE", font=font_badge, fill="#00F096")
+            d_badge.text((tx_mp, by + 14), "MACROPULSE", font=font_badge, fill="#00F096")
 
-        # Kinetic center-screen captions
+        # Kinetic center-screen captions (4K scaled)
         active_chunk = None
         for c in kinetic_chunks:
             if c["start"] <= t <= c["end"]:
@@ -513,7 +520,7 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
 
         if active_chunk:
             draw = ImageDraw.Draw(frame)
-            center_y = height // 2 + 130
+            center_y = height // 2 + 260
             chunk_elements = []
             for w_info in active_chunk["words"]:
                 is_active = w_info["start"] <= t <= w_info["end"]
@@ -527,18 +534,19 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
                     "is_keyword": w_info["is_keyword"],
                 })
 
-            total_chunk_w = sum(e["width"] for e in chunk_elements) + (len(chunk_elements) - 1) * 22
+            word_gap = 44
+            total_chunk_w = sum(e["width"] for e in chunk_elements) + (len(chunk_elements) - 1) * word_gap
             curr_x = (width - total_chunk_w) // 2
 
             for e in chunk_elements:
                 if e["is_active"] or e["is_keyword"]:
-                    color, stroke_w = "#FFE600", 12
+                    color, stroke_w = "#FFE600", 24
                 else:
-                    color, stroke_w = "#FFFFFF", 9
+                    color, stroke_w = "#FFFFFF", 18
 
-                draw.text((curr_x + 6, center_y + 6), e["word"], font=e["font"], fill=(0, 0, 0, 180))
+                draw.text((curr_x + 12, center_y + 12), e["word"], font=e["font"], fill=(0, 0, 0, 180))
                 draw.text((curr_x, center_y), e["word"], font=e["font"], fill=color, stroke_width=stroke_w, stroke_fill="black")
-                curr_x += e["width"] + 22
+                curr_x += e["width"] + word_gap
 
         # Permanent corner legal disclaimer + market badge
         frame.paste(hud_overlay, (0, 0), hud_overlay)

@@ -26,6 +26,7 @@ UPLOAD_LOG = LOGS_DIR / "daily_uploads.log"
 import compliance_guard
 import news_fetcher
 import asset_fetcher
+import thumbnail_generator
 import pipeline
 import auto_uploader
 
@@ -102,19 +103,34 @@ def main():
         shutil.copy2(out_video, preview_copy)
         log_event(f"Saved local preview: {preview_copy.name}")
 
-    # 5. Save compliant metadata
+    # 5. Generate High-CTR Thumbnail & Engaging Metadata
+    thumb_path = FINAL_DIR / f"{chosen_topic['id']}_thumbnail.jpg"
+    thumbnail_generator.generate_thumbnail(chosen_topic, scene_assets, thumb_path)
+    log_event(f"Generated custom thumbnail: {thumb_path.name}")
+
+    tags_list = chosen_topic.get("tags", ["#shorts", "#finance", "#macropulse", "#markets", "#geopolitics"])
+    hashtags_str = " ".join(t if t.startswith("#") else f"#{t}" for t in tags_list[:15])
+    market_line = chosen_topic.get("market_summary", "Tracking live price action, macro liquidity, and global market structure.")
+    range_line = chosen_topic.get("range_summary", "Data-driven market context for India and global desks.")
+
     base_desc = (
-        f"{chosen_topic['hook']}\n\n"
-        f"Source: {chosen_topic.get('source', 'Public Market Data')}\n"
-        f"Category: {chosen_topic.get('badge', 'MacroPulse')}\n\n"
-        "#shorts #finance #geopolitics #markets #india #macropulse"
+        f"📊 {chosen_topic['hook']}\n\n"
+        f"🔎 Key Market Context:\n"
+        f"• Asset Tracked: {chosen_topic.get('ticker_name', 'Global Markets')} ({chosen_topic.get('ticker', 'MACRO')})\n"
+        f"• {market_line}\n"
+        f"• {range_line}\n"
+        f"• Source: {chosen_topic.get('source', 'Public Market Data')}\n\n"
+        f"💬 What is your view on how this impacts Indian & global markets? Drop your thoughts below!\n"
+        f"🔔 Subscribe to MacroPulse for daily 4K market & geopolitical briefings.\n\n"
+        f"{hashtags_str}"
     )
     meta = {
         "title": chosen_topic["title"],
         "description": compliance_guard.enforce_description_disclaimer(base_desc),
-        "tags": chosen_topic.get("tags", ["shorts", "finance", "macropulse"]),
+        "tags": tags_list,
         "pinned_comment": compliance_guard.PINNED_COMMENT_DISCLAIMER,
         "video_file": str(out_video),
+        "thumbnail_file": str(thumb_path),
         "duration_seconds": round(duration, 2),
     }
     meta_path = FINAL_DIR / f"{chosen_topic['id']}_metadata.json"

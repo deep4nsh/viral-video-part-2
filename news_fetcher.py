@@ -253,10 +253,15 @@ def _build_news_topic(item: Dict[str, str], bucket: Dict[str, Any]) -> Dict[str,
             "outro": "outro_macropulse",
         },
         "keywords": _extract_keywords(f"{headline} {ticker_name} MACROPULSE DATA"),
-        "tags": [
-            "#shorts", "#finance", "#geopolitics", "#markets",
-            "#india", "#nifty50", "#crypto", "#commodities", "#macropulse"
-        ],
+        "market_summary": data_line,
+        "range_summary": range_line,
+        "tags": list(dict.fromkeys([
+            "#shorts", "#macropulse", "#finance", "#geopolitics", "#markets",
+            "#stockmarket", "#india", "#nifty50", "#sensex", "#crypto",
+            "#commodities", "#investingeducation", "#marketnews", "#tradingconcepts",
+            f"#{ticker_name.lower().replace(' ', '').replace('/', '')}",
+            f"#{bucket['category'].replace('_', '')}",
+        ])),
     }
     return topic
 
