@@ -487,7 +487,7 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
             av_y = height - 700 + int(5 * math.sin(t * 3.5))
             frame.paste(avatar_bubble, (av_x, av_y), avatar_bubble)
 
-            badge_w, badge_h = 190, 40
+            badge_w, badge_h = 216, 42
             bx = av_x + (cur_size - badge_w) // 2 + 8
             by = av_y + cur_size + 6
             badge_ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -499,7 +499,10 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
                 width=2,
             )
             frame.paste(badge_ov, (0, 0), badge_ov)
-            ImageDraw.Draw(frame).text((bx + 18, by + 6), "MACROPULSE", font=font_badge, fill="#00F096")
+            d_badge = ImageDraw.Draw(frame)
+            bb_mp = d_badge.textbbox((0, 0), "MACROPULSE", font=font_badge)
+            tx_mp = bx + (badge_w - (bb_mp[2] - bb_mp[0])) // 2
+            d_badge.text((tx_mp, by + 7), "MACROPULSE", font=font_badge, fill="#00F096")
 
         # Kinetic center-screen captions
         active_chunk = None
