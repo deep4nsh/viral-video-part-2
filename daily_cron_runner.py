@@ -68,8 +68,9 @@ def main():
                 log_event(f"Skipping upload: last Short was {hours_since:.1f}h ago (< 18.0h cooldown).")
                 sys.exit(0)
 
-    # 1. Fetch fresh real-time topic from Google News RSS + yfinance
-    chosen_topic = news_fetcher.get_next_topic(registry)
+    # 1. Fetch fresh real-time topic from Google News RSS + yfinance (weekday-aware)
+    cat_override = os.getenv("CATEGORY_OVERRIDE", "auto")
+    chosen_topic = news_fetcher.get_next_topic(registry, category_override=cat_override)
     if not chosen_topic:
         log_event("No fresh compliant topic found.")
         sys.exit(0)

@@ -1,10 +1,21 @@
-name: Daily MacroPulse Short Upload
+name: MacroPulse Short Generator & Uploader
 
 on:
-  schedule:
-    # Runs once daily at 13:17 UTC (18:47 IST)
-    - cron: '17 13 * * *'
   workflow_dispatch:
+    inputs:
+      category:
+        description: 'Topic category (auto uses weekday schedule)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - india_markets
+          - big_companies
+          - commodities
+          - geopolitics
+          - crypto
+          - evergreen
 
 permissions:
   contents: write
@@ -39,7 +50,10 @@ jobs:
           printf '%s' "$YOUTUBE_CLIENT_SECRET" > client_secret.json
           printf '%s' "$YOUTUBE_TOKEN_JSON" > token.json
 
-      - name: Run daily MacroPulse Short generator & uploader
+      - name: Run MacroPulse Short generator & uploader
+        env:
+          FORCE_UPLOAD: "true"
+          CATEGORY_OVERRIDE: ${{ github.event.inputs.category || 'auto' }}
         run: python3 daily_cron_runner.py
 
       - name: Commit updated upload registry

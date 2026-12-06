@@ -261,19 +261,52 @@ def _build_news_topic(item: Dict[str, str], bucket: Dict[str, Any]) -> Dict[str,
     return topic
 
 
-def get_next_topic(registry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+# Weekday-wise primary category mapping (0=Monday .. 6=Sunday)
+WEEKDAY_CATEGORY_MAP = {
+    0: "india_markets",   # Monday: Week-ahead macro & India/Global policy triggers
+    1: "big_companies",   # Tuesday: Big companies & corporate moves
+    2: "commodities",     # Wednesday: Commodities & geopolitics
+    3: "geopolitics",     # Thursday: Global indexes, central banks & geopolitics
+    4: "india_markets",   # Friday: Weekly market recap & spillover
+    5: "crypto",          # Saturday: Crypto & 24/7 digital assets
+    6: "evergreen",       # Sunday: Educational chart & trading mechanics
+}
+
+
+def get_next_topic(registry: Dict[str, Any], category_override: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """
-    Finds the next fresh, compliant topic:
-    1. Rotates across Google News RSS buckets based on registry count.
-    2. Checks story_hash against uploaded_registry.json to prevent duplicates.
-    3. Falls back to evergreen_topics.json if no fresh RSS story is available.
+    Finds the next fresh, compliant topic following the weekday-wise schedule:
+    - Mon/Fri: India & Global Macro | Tue: Big Companies | Wed: Commodities
+    - Thu: Geopolitics & Indexes | Sat: Crypto | Sun: Educational Chart Mechanics
+    Falls back to other buckets or evergreen_topics.json if needed.
     """
     used_hashes = {
         v.get("story_hash") for v in registry.values() if isinstance(v, dict) and v.get("story_hash")
     }
 
-    start_idx = len(registry) % len(NEWS_BUCKETS)
-    ordered_buckets = NEWS_BUCKETS[start_idx:] + NEWS_BUCKETS[:start_idx]
+    weekday = datetime.now(timezone.utc).weekday()
+    target_cat = (category_override or "").strip().lower()
+    if not target_cat or target_cat == "auto":
+        target_cat = WEEKDAY_CATEGORY_MAP.get(weekday, "india_markets")
+
+    # Sunday (or explicit evergreen): prioritize educational chart/trading mechanics first
+    if target_cat == "evergreen" and EVERGREEN_FILE.exists():
+        evergreen = json.loads(EVERGREEN_FILE.read_text(encoding="utf-8"))
+        for t in evergreen:
+            video_name = f"{t['id']}_shorts_multiscene.mp4"
+            if video_name not in registry and t.get("id") not in used_hashes:
+                ok, _ = compliance_guard.validate_topic_compliance(t)
+                if ok:
+                    return t
+
+    # Order buckets with today's weekday category first
+    bucket_by_cat = {b["category"]: b for b in NEWS_BUCKETS}
+    ordered_buckets = []
+    if target_cat in bucket_by_cat:
+        ordered_buckets.append(bucket_by_cat[target_cat])
+    for b in NEWS_BUCKETS:
+        if b["category"] != target_cat:
+            ordered_buckets.append(b)
 
     for bucket in ordered_buckets:
         items = fetch_google_news_rss(bucket["query"], gl=bucket["gl"], ceid=bucket["ceid"], limit=8)
