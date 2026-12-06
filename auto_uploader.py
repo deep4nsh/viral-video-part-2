@@ -172,16 +172,6 @@ def upload_video(youtube, video_path: Path, metadata: dict):
     video_id = response.get("id")
     video_url = f"https://youtube.com/shorts/{video_id}"
     print(f"\nSUCCESS! Uploaded to YouTube: {video_url}")
-
-    thumb_path = metadata.get("thumbnail_file")
-    if thumb_path and Path(thumb_path).exists():
-        try:
-            thumb_media = MediaFileUpload(str(thumb_path), mimetype="image/jpeg")
-            youtube.thumbnails().set(videoId=video_id, media_body=thumb_media).execute()
-            print(f"Custom thumbnail set: {Path(thumb_path).name}")
-        except Exception as e:
-            print(f"Notice: could not set custom thumbnail via API ({e})")
-
     return video_id, video_url
 
 
