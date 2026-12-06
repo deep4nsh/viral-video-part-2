@@ -1,0 +1,83 @@
+[
+  {
+    "id": "edu_liquidity_sweep",
+    "category": "trading_mechanics",
+    "badge": "MARKET MECHANICS",
+    "ticker": "^NSEI",
+    "ticker_name": "Nifty 50",
+    "title": "What Is a Liquidity Sweep on Price Charts? 📊 #shorts",
+    "hook": "Ever wonder why price briefly breaks a key support level and then snaps right back?",
+    "script": [
+      ["Ever wonder why price briefly breaks a key support level and then snaps right back?", 5.2, "hook", "fast_push"],
+      ["In market microstructure, this pattern is commonly called a liquidity sweep.", 4.6, "chart_main", "push_in"],
+      ["Large numbers of stop orders often cluster just below obvious support or above obvious resistance.", 5.0, "scene_1", "pan_right"],
+      ["When price dips into that cluster, resting orders get filled, creating a sudden burst of volume.", 5.0, "chart_zoom", "zoom_out"],
+      ["If buying pressure absorbs those orders, the candle closes back inside the prior range.", 4.8, "scene_2", "pan_left"],
+      ["Analysts study sweeps to understand order flow, not as a guarantee of future direction.", 4.8, "scene_3", "punch_zoom"],
+      ["Strictly informational, not financial advice. Subscribe to MacroPulse for daily market briefings.", 4.6, "outro", "bounce_in"]
+    ],
+    "scene_queries": {
+      "hook": "Stock market candlestick chart screen",
+      "scene_1": "Financial trading desk monitors",
+      "scene_2": "New York Stock Exchange trading floor",
+      "scene_3": "Global finance data analytics",
+      "outro": "outro_macropulse"
+    },
+    "keywords": ["LIQUIDITY", "SWEEP", "SUPPORT", "VOLUME", "ORDER", "FLOW", "CHARTS", "MACROPULSE"],
+    "tags": ["#shorts", "#trading", "#charts", "#marketmechanics", "#education", "#macropulse"]
+  },
+  {
+    "id": "edu_yield_curve",
+    "category": "macro_education",
+    "badge": "MACRO MECHANICS",
+    "ticker": "^GSPC",
+    "ticker_name": "S&P 500",
+    "title": "Why Economists Watch the Bond Yield Curve 📊 #shorts",
+    "hook": "One single bond market metric has preceded major global slowdowns for decades.",
+    "script": [
+      ["One single bond market metric has preceded major global slowdowns for decades.", 5.0, "hook", "fast_push"],
+      ["It is called the yield curve, comparing short-term and long-term government bond yields.", 5.0, "chart_main", "push_in"],
+      ["Normally, locking money away for ten years pays a higher yield than lending for two years.", 5.0, "scene_1", "pan_right"],
+      ["When short-term yields rise above long-term yields, the curve is described as inverted.", 4.8, "chart_zoom", "zoom_out"],
+      ["This often happens when central banks raise policy rates to cool down inflation.", 4.8, "scene_2", "pan_left"],
+      ["Global desks track it across US Treasuries and Indian bonds to gauge credit conditions.", 4.8, "scene_3", "punch_zoom"],
+      ["Strictly informational, not financial advice. Subscribe to MacroPulse for daily market briefings.", 4.6, "outro", "bounce_in"]
+    ],
+    "scene_queries": {
+      "hook": "US Treasury building Washington",
+      "scene_1": "Central bank interest rate finance",
+      "scene_2": "Reserve Bank of India Mumbai",
+      "scene_3": "Global economy financial district",
+      "outro": "outro_macropulse"
+    },
+    "keywords": ["YIELD", "CURVE", "BONDS", "INVERTED", "INFLATION", "RATES", "MACRO", "MACROPULSE"],
+    "tags": ["#shorts", "#macro", "#bonds", "#economics", "#india", "#macropulse"]
+  },
+  {
+    "id": "edu_rsi_divergence",
+    "category": "trading_mechanics",
+    "badge": "CHART MECHANICS",
+    "ticker": "BTC-USD",
+    "ticker_name": "Bitcoin",
+    "title": "How RSI Divergence Works on Any Chart 📊 #shorts",
+    "hook": "Price can make a higher high while momentum is actually slowing down underneath.",
+    "script": [
+      ["Price can make a higher high while momentum is actually slowing down underneath.", 5.0, "hook", "fast_push"],
+      ["Technical analysts measure this using the Relative Strength Index, or RSI.", 4.8, "chart_main", "push_in"],
+      ["RSI oscillates between zero and one hundred by comparing recent gains against recent losses.", 5.0, "scene_1", "pan_right"],
+      ["When price pushes to a new peak but RSI prints a lower peak, that is bearish divergence.", 5.2, "chart_zoom", "zoom_out"],
+      ["It signals that momentum behind the move is fading, though it never guarantees a reversal.", 5.0, "scene_2", "pan_left"],
+      ["Many traders combine momentum oscillators with volume and macro context before drawing conclusions.", 5.0, "scene_3", "punch_zoom"],
+      ["Strictly informational, not financial advice. Subscribe to MacroPulse for daily market briefings.", 4.6, "outro", "bounce_in"]
+    ],
+    "scene_queries": {
+      "hook": "Cryptocurrency trading chart monitor",
+      "scene_1": "Financial data visualization screen",
+      "scene_2": "Stock exchange digital ticker board",
+      "scene_3": "Modern fintech analytics office",
+      "outro": "outro_macropulse"
+    },
+    "keywords": ["RSI", "DIVERGENCE", "MOMENTUM", "CHARTS", "VOLUME", "PRICE", "MACROPULSE"],
+    "tags": ["#shorts", "#rsi", "#technicalanalysis", "#crypto", "#stocks", "#macropulse"]
+  }
+]
