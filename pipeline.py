@@ -354,7 +354,9 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
         raise RuntimeError(f"Compliance guard blocked rendering: {violations}")
 
     brand_assets.ensure_brand_assets()
-    width, height = 2160, 3840  # Native 4K vertical (9:16)
+    # Composite at 1080x1920 in Pillow for 4x faster CPU speed, then upscale to true 4K (2160x3840) in FFmpeg
+    width, height = 1080, 1920
+    out_width, out_height = 2160, 3840
     fps = 30
     total_frames = int(duration * fps)
 
@@ -382,10 +384,10 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
     schedule = build_scene_schedule(TOPIC["script"], duration, available_keys=loaded_scenes.keys())
     kinetic_chunks = build_kinetic_word_schedule(timed_subs, TOPIC.get("keywords", set()))
 
-    font_main = ImageFont.truetype(FONT_PATH, 144)
-    font_active = ImageFont.truetype(FONT_PATH, 164)
-    font_badge = ImageFont.truetype(FONT_BADGE, 52)
-    font_disc = ImageFont.truetype(FONT_BADGE, 40)
+    font_main = ImageFont.truetype(FONT_PATH, 72)
+    font_active = ImageFont.truetype(FONT_PATH, 82)
+    font_badge = ImageFont.truetype(FONT_BADGE, 26)
+    font_disc = ImageFont.truetype(FONT_BADGE, 20)
 
     vignette_overlay = create_vignette_overlay(width, height)
     hud_overlay = create_static_hud_overlay(width, height, TOPIC.get("badge", "MACROPULSE"), font_badge, font_disc)
@@ -435,8 +437,9 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
         "-r", str(fps),
         "-i", "-",
         "-i", str(mixed_audio),
+        "-vf", f"scale={out_width}:{out_height}:flags=lanczos",
         "-c:v", "libx264",
-        "-preset", "faster",
+        "-preset", "veryfast",
         "-crf", "18",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
@@ -485,33 +488,33 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
 
         frame.paste(vignette_overlay, (0, 0), vignette_overlay)
 
-        # Animated MacroPulse PiP bubble on non-outro scenes (4K scaled)
+        # Animated MacroPulse PiP bubble on non-outro scenes
         is_outro = active_scene["scene_key"] in ("outro", "outro_macropulse")
         if not is_outro:
-            cur_size = int(392 + 20 * math.sin(t * 16.0))
+            cur_size = int(196 + 10 * math.sin(t * 16.0))
             avatar_bubble = create_circular_avatar(avatar_face_img, cur_size, t * 7.0)
-            av_x = 96
-            av_y = height - 1400 + int(10 * math.sin(t * 3.5))
+            av_x = 48
+            av_y = height - 700 + int(5 * math.sin(t * 3.5))
             frame.paste(avatar_bubble, (av_x, av_y), avatar_bubble)
 
-            badge_w, badge_h = 432, 84
-            bx = av_x + (cur_size - badge_w) // 2 + 16
-            by = av_y + cur_size + 12
+            badge_w, badge_h = 216, 42
+            bx = av_x + (cur_size - badge_w) // 2 + 8
+            by = av_y + cur_size + 6
             badge_ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             ImageDraw.Draw(badge_ov).rounded_rectangle(
                 [(bx, by), (bx + badge_w, by + badge_h)],
-                radius=28,
+                radius=14,
                 fill=(10, 15, 26, 225),
                 outline=(0, 230, 140, 230),
-                width=4,
+                width=2,
             )
             frame.paste(badge_ov, (0, 0), badge_ov)
             d_badge = ImageDraw.Draw(frame)
             bb_mp = d_badge.textbbox((0, 0), "MACROPULSE", font=font_badge)
             tx_mp = bx + (badge_w - (bb_mp[2] - bb_mp[0])) // 2
-            d_badge.text((tx_mp, by + 14), "MACROPULSE", font=font_badge, fill="#00F096")
+            d_badge.text((tx_mp, by + 7), "MACROPULSE", font=font_badge, fill="#00F096")
 
-        # Kinetic center-screen captions (4K scaled)
+        # Kinetic center-screen captions
         active_chunk = None
         for c in kinetic_chunks:
             if c["start"] <= t <= c["end"]:
@@ -520,7 +523,7 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
 
         if active_chunk:
             draw = ImageDraw.Draw(frame)
-            center_y = height // 2 + 260
+            center_y = height // 2 + 130
             chunk_elements = []
             for w_info in active_chunk["words"]:
                 is_active = w_info["start"] <= t <= w_info["end"]
@@ -534,17 +537,17 @@ def render_multi_scene_shorts(audio_path, duration, timed_subs, out_video_path, 
                     "is_keyword": w_info["is_keyword"],
                 })
 
-            word_gap = 44
+            word_gap = 22
             total_chunk_w = sum(e["width"] for e in chunk_elements) + (len(chunk_elements) - 1) * word_gap
             curr_x = (width - total_chunk_w) // 2
 
             for e in chunk_elements:
                 if e["is_active"] or e["is_keyword"]:
-                    color, stroke_w = "#FFE600", 24
+                    color, stroke_w = "#FFE600", 12
                 else:
-                    color, stroke_w = "#FFFFFF", 18
+                    color, stroke_w = "#FFFFFF", 9
 
-                draw.text((curr_x + 12, center_y + 12), e["word"], font=e["font"], fill=(0, 0, 0, 180))
+                draw.text((curr_x + 6, center_y + 6), e["word"], font=e["font"], fill=(0, 0, 0, 180))
                 draw.text((curr_x, center_y), e["word"], font=e["font"], fill=color, stroke_width=stroke_w, stroke_fill="black")
                 curr_x += e["width"] + word_gap
 

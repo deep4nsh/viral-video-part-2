@@ -53,8 +53,9 @@ jobs:
       - name: Run MacroPulse Short generator & uploader
         env:
           FORCE_UPLOAD: "true"
+          PYTHONUNBUFFERED: "1"
           CATEGORY_OVERRIDE: ${{ github.event.inputs.category || 'auto' }}
-        run: python3 daily_cron_runner.py
+        run: python3 -u daily_cron_runner.py
 
       - name: Commit updated upload registry
         run: |
